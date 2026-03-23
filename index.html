@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Tebak Angka</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f0f9ff;
+            margin: 0;
+            padding: 16px;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            width: 100%;
+            max-width: 480px; 
+            margin-bottom: 20px;
+        }
+        .title {
+            font-size: 26px;
+            font-weight: 700;
+            color: #1e3a8a;
+            margin-bottom: 16px;
+        }
+        .instructions, .settings-label, .mode-label {
+            font-size: 15px;
+            color: #374151;
+            margin-bottom: 8px;
+            text-align: left;
+        }
+        .input-field, .settings-input, .mode-select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #93c5fd;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            font-size: 15px;
+            box-sizing: border-box;
+        }
+        .input-field:focus, .settings-input:focus, .mode-select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+        }
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.1s ease;
+            width: 100%;
+            margin-bottom: 8px;
+            border: none;
+        }
+        .btn-primary { background-color: #2563eb; color: white; }
+        .btn-primary:hover { background-color: #1d4ed8; }
+        .btn-primary:active { transform: scale(0.98); }
+        .btn-secondary { background-color: #ef4444; color: white; }
+        .btn-secondary:hover { background-color: #dc2626; }
+        .btn-secondary:active { transform: scale(0.98); }
+        .btn-save-settings { background-color: #10b981; color: white; }
+        .btn-save-settings:hover { background-color: #059669; }
+        .btn-use-points, .btn-use-points-time { background-color: #eab308; color: white; }
+        .btn-use-points:hover, .btn-use-points-time:hover { background-color: #ca8a04; }
+        .message {
+            margin-top: 16px;
+            font-size: 17px;
+            font-weight: 500;
+            min-height: 25px;
+        }
+        .message-correct { color: #16a34a; }
+        .message-incorrect { color: #dc2626; }
+        .stats-display {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #4b5563;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            min-height: 20px; /* Ensure space even if content is hidden */
+        }
+        .stats-display p { margin: 2px 5px; }
+        .points-settings-display {
+            font-size: 16px;
+            font-weight: 500;
+            color: #1e3a8a; /* Dark blue, same as title */
+            margin-bottom: 16px; /* Space before save button */
+        }
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.4); padding-top: 60px; }
+        .modal-content { background-color: #fefefe; margin: 5% auto; padding: 20px; border: 1px solid #888; width: 80%; max-width: 350px; border-radius: 12px; text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .modal-button { background-color: #2563eb; color: white; padding: 10px 20px; margin-top: 15px; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; }
+        .modal-button:hover { background-color: #1d4ed8; }
+        .settings-group { margin-bottom: 16px; }
+        .settings-item label { display: block; margin-bottom: 4px; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="container" id="settingsContainer">
+        <h2 class="title">⚙️ Pengaturan Game</h2>
+        <div class="settings-group">
+            <label for="gameModeSelect" class="mode-label">Pilih Mode Game:</label>
+            <select id="gameModeSelect" class="mode-select">
+                <option value="biasa">Mode Biasa (Tanpa Batas)</option>
+                <option value="classic">Mode Klasik (Percobaan)</option>
+                <option value="time">Mode Waktu</option>
+                <option value="sulit">Mode Sulit (Waktu & Nyawa)</option>
+            </select>
+        </div>
+        <div class="settings-group">
+            <label for="maxNumberInput" class="settings-label">Batas Angka Maksimal:</label>
+            <input type="number" id="maxNumberInput" class="settings-input" value="100" min="10">
+        </div>
+        <div class="settings-group hidden" id="attemptsSettingsGroup">
+            <label for="maxAttemptsInput" class="settings-label">Jumlah Kesempatan:</label>
+            <input type="number" id="maxAttemptsInput" class="settings-input" value="10" min="1">
+        </div>
+        <div class="settings-group hidden" id="timeSettingsGroup">
+            <label for="timeLimitInput" class="settings-label">Batas Waktu (detik):</label>
+            <input type="number" id="timeLimitInput" class="settings-input" value="60" min="10">
+        </div>
+        <p id="currentPointsSettingsDisplay" class="points-settings-display">Poin Anda Saat Ini: 0</p>
+        <button id="saveSettingsButton" class="btn btn-save-settings">Simpan Pengaturan & Mulai</button>
+        <button id="resetPointsButton" class="btn btn-secondary">Reset Poin</button>
+    </div>
+
+    <div class="container" id="gameContainer" style="display: none;">
+        <h1 class="title">🎮 Game Tebak Angka 🎲</h1>
+        <p id="gameInstructions" class="instructions">Saya telah memilih sebuah angka...</p>
+        <input type="number" id="guessInput" class="input-field" placeholder="Masukkan tebakanmu...">
+        <button id="guessButton" class="btn btn-primary">Tebak!</button>
+        <button id="usePointsButton" class="btn btn-use-points" style="display: none;">Gunakan 2 Poin untuk 1 Percobaan Lagi</button>
+        <button id="usePointsTimeButton" class="btn btn-use-points-time" style="display: none;">Gunakan 5 Poin untuk +10 Detik</button>
+        <button id="resetButton" class="btn btn-secondary">Mulai Ulang (Pengaturan Sama)</button>
+        <button id="changeSettingsButton" class="btn btn-primary" style="background-color: #f59e0b; margin-top: 8px;">Ubah Pengaturan</button>
+        <p id="message" class="message"></p>
+        <div class="stats-display">
+            <p id="attemptsDisplay" class="hidden">Sisa percobaan: 0</p>
+            <p id="timeDisplay" class="hidden">Sisa Waktu: 0s</p>
+            <p id="pointsDisplay" class="hidden">Poin: 0</p>
+        </div>
+    </div>
+
+    <div id="messageModal" class="modal">
+      <div class="modal-content">
+        <p id="modalMessageText" style="font-size: 18px; margin-bottom: 15px;"></p>
+        <button id="modalCloseButton" class="modal-button">OK</button>
+      </div>
+    </div>
+
+    <script>
+        // Variabel global
+        let randomNumber;
+        let attemptsLeft;
+        let currentMaxNumber = 100;
+        let currentMaxAttempts = 10;
+        let currentPoints = 0;
+        let currentGameMode = 'biasa';
+        let currentTimeLimit = 60;
+        let remainingTime = 0;
+        let timerInterval;
+
+        const POINTS_FOR_CLASSIC_WIN = 5;
+        const POINTS_FOR_TIME_WIN = 15;
+        const POINTS_FOR_HARD_WIN = 20;
+        const POINTS_FOR_EXTRA_ATTEMPT = 2; 
+        const POINTS_FOR_TIME_EXTRA_CHANCE = 5; 
+        const POINTS_DEDUCTED_FOR_HARD_LOSS = 10;
+        const EXTRA_TIME_SECONDS = 10; 
+        const STORAGE_KEY = 'guessTheNumberPoints';
+
+        // Elemen DOM
+        const settingsContainer = document.getElementById('settingsContainer');
+        const gameContainer = document.getElementById('gameContainer');
+        const gameModeSelect = document.getElementById('gameModeSelect');
+        const maxNumberInput = document.getElementById('maxNumberInput');
+        const maxAttemptsInput = document.getElementById('maxAttemptsInput');
+        const timeLimitInput = document.getElementById('timeLimitInput');
+        const attemptsSettingsGroup = document.getElementById('attemptsSettingsGroup');
+        const timeSettingsGroup = document.getElementById('timeSettingsGroup');
+        const saveSettingsButton = document.getElementById('saveSettingsButton');
+        const changeSettingsButton = document.getElementById('changeSettingsButton');
+        const resetPointsButton = document.getElementById('resetPointsButton'); // Tombol baru
+        const currentPointsSettingsDisplay = document.getElementById('currentPointsSettingsDisplay');
+
+        const guessInput = document.getElementById('guessInput');
+        const guessButton = document.getElementById('guessButton');
+        const resetButton = document.getElementById('resetButton');
+        const usePointsButton = document.getElementById('usePointsButton'); 
+        const usePointsTimeButton = document.getElementById('usePointsTimeButton'); 
+        const messageElement = document.getElementById('message');
+        const attemptsDisplayElement = document.getElementById('attemptsDisplay');
+        const timeDisplayElement = document.getElementById('timeDisplay');
+        const pointsDisplayElement = document.getElementById('pointsDisplay');
+        const gameInstructionsElement = document.getElementById('gameInstructions');
+
+        const messageModal = document.getElementById('messageModal');
+        const modalMessageText = document.getElementById('modalMessageText');
+        const modalCloseButton = document.getElementById('modalCloseButton');
+
+        // Fungsi untuk memperbarui poin, menyimpannya ke localStorage, dan memastikan tidak negatif
+        function updatePoints(amount) {
+            currentPoints += amount;
+            if (currentPoints < 0) {
+                currentPoints = 0;
+            }
+            localStorage.setItem(STORAGE_KEY, currentPoints);
+        }
+
+        function updateSettingsPointsDisplay() {
+            currentPointsSettingsDisplay.textContent = `Poin Anda Saat Ini: ${currentPoints}`;
+        }
+
+        gameModeSelect.addEventListener('change', function() {
+            currentGameMode = this.value;
+            attemptsSettingsGroup.classList.add('hidden');
+            timeSettingsGroup.classList.add('hidden');
+            maxNumberInput.min = 10;
+            timeLimitInput.removeAttribute('max');
+
+            if (currentGameMode === 'classic') {
+                attemptsSettingsGroup.classList.remove('hidden');
+            } else if (currentGameMode === 'time') {
+                timeSettingsGroup.classList.remove('hidden');
+            } else if (currentGameMode === 'sulit') {
+                timeSettingsGroup.classList.remove('hidden');
+                maxNumberInput.min = 50;
+                if (parseInt(maxNumberInput.value) < 50) {
+                    maxNumberInput.value = 50;
+                }
+                timeLimitInput.max = 30;
+                if (parseInt(timeLimitInput.value) > 30) {
+                    timeLimitInput.value = 30;
+                }
+            }
+            updateSettingsPointsDisplay();
+        });
+
+        function updateStatsDisplay() {
+            attemptsDisplayElement.classList.add('hidden');
+            timeDisplayElement.classList.add('hidden');
+            pointsDisplayElement.classList.add('hidden'); 
+
+            if (currentGameMode === 'classic' || currentGameMode === 'time' || currentGameMode === 'sulit') {
+                pointsDisplayElement.textContent = `Poin: ${currentPoints}`;
+                if (currentGameMode === 'sulit') pointsDisplayElement.textContent = `Poin (Nyawa): ${currentPoints}`;
+                pointsDisplayElement.classList.remove('hidden');
+            }
+            if (currentGameMode === 'classic') {
+                attemptsDisplayElement.textContent = `Sisa percobaan: ${attemptsLeft}`;
+                attemptsDisplayElement.classList.remove('hidden');
+            }
+            if (currentGameMode === 'time' || currentGameMode === 'sulit') {
+                timeDisplayElement.textContent = `Sisa Waktu: ${remainingTime}s`;
+                timeDisplayElement.classList.remove('hidden');
+            }
+            updateSettingsPointsDisplay();
+        }
+
+        function showModal(message, isCorrectOrError = false, isError = false) {
+            modalMessageText.textContent = message;
+            if (isError) modalMessageText.className = 'message-incorrect';
+            else modalMessageText.className = isCorrectOrError ? 'message-correct' : 'message-incorrect';
+            messageModal.style.display = "block";
+        }
+
+        modalCloseButton.onclick = function() {
+            messageModal.style.display = "none";
+            const isWinMessage = modalMessageText.classList.contains('message-correct');
+            const isGameOverClassic = modalMessageText.textContent.includes("kesempatanmu habis") && usePointsButton.style.display === 'none';
+            const isTimeUpGameOver = modalMessageText.textContent.includes("Waktu habis!") && usePointsTimeButton.style.display === 'none';
+            const isHardModeLoss = modalMessageText.textContent.includes("Gagal di Mode Sulit");
+
+            if ((isWinMessage || isGameOverClassic || isTimeUpGameOver || isHardModeLoss) && !modalMessageText.textContent.includes("memerlukan")) {
+                 startGame(false); 
+            }
+        }
+
+        window.onclick = function(event) {
+            if (event.target == messageModal) modalCloseButton.onclick();
+        }
+        
+        function stopTimer() {
+            clearInterval(timerInterval);
+        }
+
+        function startTimer(addTime = 0) {
+            stopTimer(); 
+            remainingTime = (addTime > 0) ? remainingTime + addTime : currentTimeLimit;
+            if (addTime > 0) remainingTime = Math.max(0, remainingTime); 
+
+            updateStatsDisplay();
+            timerInterval = setInterval(() => {
+                remainingTime--;
+                updateStatsDisplay();
+                if (remainingTime <= 0) {
+                    stopTimer();
+                    handleLoss(currentGameMode, 'time');
+                }
+            }, 1000);
+        }
+
+        function handleLoss(mode, reason = '') {
+            stopTimer();
+            guessInput.disabled = true;
+            guessButton.disabled = true;
+
+            if (mode === 'classic') {
+                if (currentPoints >= POINTS_FOR_EXTRA_ATTEMPT) {
+                    messageElement.textContent = `Kesempatan habis! Gunakan ${POINTS_FOR_EXTRA_ATTEMPT} poin untuk 1 percobaan lagi?`;
+                    usePointsButton.style.display = 'block';
+                } else {
+                    showModal(`😔 Yah, kesempatanmu habis! Angka yang benar adalah ${randomNumber}. Poin akhir: ${currentPoints}.`, false);
+                }
+            } else if (mode === 'time') {
+                if (currentPoints >= POINTS_FOR_TIME_EXTRA_CHANCE) {
+                    messageElement.textContent = `Waktu habis! Gunakan ${POINTS_FOR_TIME_EXTRA_CHANCE} poin untuk +${EXTRA_TIME_SECONDS} detik?`;
+                    messageElement.className = 'message message-incorrect';
+                    usePointsTimeButton.style.display = 'block';
+                } else {
+                    showModal(`😔 Waktu habis! Angka yang benar adalah ${randomNumber}. Poin akhir: ${currentPoints}.`, false);
+                }
+            } else if (mode === 'sulit') {
+                let loseMessage = reason === 'time' ? 'Waktu habis!' : 'Nyawa habis!';
+                updatePoints(-POINTS_DEDUCTED_FOR_HARD_LOSS);
+                showModal(`😔 Gagal di Mode Sulit. ${loseMessage} Angka yang benar adalah ${randomNumber}. Anda kehilangan hingga ${POINTS_DEDUCTED_FOR_HARD_LOSS} poin. Poin akhir: ${currentPoints}.`, false);
+            }
+            updateStatsDisplay();
+        }
+
+        saveSettingsButton.addEventListener('click', function() {
+            const newMaxNumber = parseInt(maxNumberInput.value);
+            currentGameMode = gameModeSelect.value;
+            
+            if (isNaN(newMaxNumber) || newMaxNumber < parseInt(maxNumberInput.min)) {
+                showModal(`Batas angka maksimal harus minimal ${maxNumberInput.min}.`, false, true);
+                maxNumberInput.value = maxNumberInput.min; return;
+            }
+
+            if (currentGameMode === 'classic') {
+                const newMaxAttempts = parseInt(maxAttemptsInput.value);
+                if (isNaN(newMaxAttempts) || newMaxAttempts < 1) { showModal("Jumlah kesempatan harus minimal 1.", false, true); return; }
+                currentMaxAttempts = newMaxAttempts;
+            } else if (currentGameMode === 'time' || currentGameMode === 'sulit') { 
+                const newTimeLimit = parseInt(timeLimitInput.value);
+                const maxTime = parseInt(timeLimitInput.max) || 999;
+                if (isNaN(newTimeLimit) || newTimeLimit < 10 || newTimeLimit > maxTime) { showModal(`Batas waktu harus antara 10 dan ${maxTime} detik.`, false, true); return; }
+                currentTimeLimit = newTimeLimit;
+            }
+
+            if (currentGameMode === 'sulit' && currentPoints < 1) {
+                showModal("Anda memerlukan setidaknya 1 poin untuk memulai Mode Sulit.", false, true);
+                return;
+            }
+            
+            currentMaxNumber = newMaxNumber;
+            updateSettingsPointsDisplay(); 
+            settingsContainer.style.display = 'none';
+            gameContainer.style.display = 'block';
+            startGame(true); 
+        });
+
+        changeSettingsButton.addEventListener('click', function() {
+            stopTimer(); 
+            gameContainer.style.display = 'none';
+            settingsContainer.style.display = 'block';
+            messageElement.textContent = '';
+            updateSettingsPointsDisplay();
+        });
+
+        resetPointsButton.addEventListener('click', function() {
+            currentPoints = 0;
+            localStorage.setItem(STORAGE_KEY, currentPoints);
+            updateStatsDisplay(); // This will also call updateSettingsPointsDisplay
+            showModal("Poin Anda telah berhasil direset menjadi 0.", true);
+        });
+
+        function startGame(isNewSettings) {
+            stopTimer(); 
+            gameInstructionsElement.textContent = `Saya telah memilih sebuah angka antara 1 dan ${currentMaxNumber}. Bisakah kamu menebaknya?`;
+            if (currentGameMode === 'biasa') {
+                gameInstructionsElement.textContent += " Tebak santai tanpa batas waktu atau percobaan!";
+            } else if (currentGameMode === 'sulit') {
+                 gameInstructionsElement.textContent += " Setiap tebakan memakai 1 nyawa (poin)!";
+            }
+            
+            guessInput.max = currentMaxNumber;
+            randomNumber = Math.floor(Math.random() * currentMaxNumber) + 1;
+            messageElement.textContent = '';
+            messageElement.className = 'message';
+            guessInput.value = '';
+            guessInput.min = 1;
+            guessInput.disabled = false;
+            guessButton.disabled = false;
+            usePointsButton.style.display = 'none'; 
+            usePointsTimeButton.style.display = 'none'; 
+
+            if (currentGameMode === 'classic') {
+                attemptsLeft = currentMaxAttempts;
+            } else if (currentGameMode === 'time' || currentGameMode === 'sulit') { 
+                startTimer(); 
+            }
+            updateStatsDisplay();
+        }
+
+        function handleGuess() {
+            const userGuess = parseInt(guessInput.value);
+            if (isNaN(userGuess) || userGuess < 1 || userGuess > currentMaxNumber) {
+                showModal(`Masukkan angka antara 1 dan ${currentMaxNumber}.`, false, true);
+                return;
+            }
+
+            let hintMessage = userGuess < randomNumber ? '⬆️ Terlalu rendah! Coba lagi.' : '⬇️ Terlalu tinggi! Coba lagi.';
+            
+            if (userGuess === randomNumber) {
+                 stopTimer(); 
+                guessInput.disabled = true;
+                guessButton.disabled = true;
+                
+                if (currentGameMode === 'classic') { updatePoints(POINTS_FOR_CLASSIC_WIN); showModal(`🎉 Selamat! Kamu benar! Angkanya adalah ${randomNumber}. Kamu dapat ${POINTS_FOR_CLASSIC_WIN} poin. Total poin: ${currentPoints}.`, true); }
+                else if (currentGameMode === 'time') { updatePoints(POINTS_FOR_TIME_WIN); showModal(`🎉 Selamat! Kamu benar! Angkanya adalah ${randomNumber} (Sisa waktu: ${remainingTime}s). Kamu dapat ${POINTS_FOR_TIME_WIN} poin. Total poin: ${currentPoints}.`, true); }
+                else if (currentGameMode === 'sulit') { updatePoints(POINTS_FOR_HARD_WIN); showModal(`🎉 LUAR BIASA! Kamu menaklukkan Mode Sulit! Angka yang benar adalah ${randomNumber}. Kamu dapat ${POINTS_FOR_HARD_WIN} poin. Total poin: ${currentPoints}.`, true); }
+                else { showModal(`🎉 Selamat! Kamu benar! Angkanya adalah ${randomNumber}. Main lagi?`, true); }
+            } else { // Wrong Guess
+                messageElement.textContent = hintMessage;
+                messageElement.className = 'message message-incorrect';
+
+                if (currentGameMode === 'classic') {
+                    attemptsLeft--;
+                    if (attemptsLeft === 0) handleLoss('classic');
+                } else if (currentGameMode === 'sulit') {
+                    updatePoints(-1);
+                    if (currentPoints <= 0) handleLoss('sulit', 'points');
+                }
+            }
+            updateStatsDisplay(); 
+            guessInput.value = '';
+            if (!guessInput.disabled) guessInput.focus();
+        }
+
+        usePointsButton.addEventListener('click', function() { 
+            if (currentGameMode === 'classic' && currentPoints >= POINTS_FOR_EXTRA_ATTEMPT) {
+                updatePoints(-POINTS_FOR_EXTRA_ATTEMPT);
+                attemptsLeft = 1;
+                messageElement.textContent = "Kamu mendapatkan 1 percobaan lagi!";
+                messageElement.className = 'message';
+                guessInput.disabled = false;
+                guessButton.disabled = false;
+                usePointsButton.style.display = 'none';
+                updateStatsDisplay();
+                guessInput.focus();
+            }
+        });
+
+        usePointsTimeButton.addEventListener('click', function() { 
+            if (currentGameMode === 'time' && currentPoints >= POINTS_FOR_TIME_EXTRA_CHANCE) {
+                updatePoints(-POINTS_FOR_TIME_EXTRA_CHANCE);
+                messageElement.textContent = `Kamu mendapatkan +${EXTRA_TIME_SECONDS} detik!`;
+                messageElement.className = 'message';
+                guessInput.disabled = false;
+                guessButton.disabled = false;
+                usePointsTimeButton.style.display = 'none';
+                startTimer(EXTRA_TIME_SECONDS); 
+                updateStatsDisplay(); 
+                guessInput.focus();
+            }
+        });
+
+        guessButton.addEventListener('click', handleGuess);
+        resetButton.addEventListener('click', () => { startGame(false); });
+
+        guessInput.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter' && !guessButton.disabled) handleGuess();
+        });
+
+        window.onload = function() {
+            // Muat poin dari localStorage
+            const savedPoints = localStorage.getItem(STORAGE_KEY);
+            if (savedPoints !== null) {
+                currentPoints = parseInt(savedPoints, 10);
+            }
+
+            settingsContainer.style.display = 'block';
+            gameContainer.style.display = 'none';
+            maxNumberInput.value = currentMaxNumber;
+            maxAttemptsInput.value = currentMaxAttempts; 
+            timeLimitInput.value = currentTimeLimit; 
+            gameModeSelect.value = currentGameMode; 
+            gameModeSelect.dispatchEvent(new Event('change')); 
+            updateSettingsPointsDisplay();
+            updateStatsDisplay();
+        };
+    </script>
+</body>
+</html>
